@@ -1,98 +1,103 @@
-import * as Device from 'expo-device';
-import { Platform, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRef } from "react";
+import { Animated, StyleSheet, useWindowDimensions, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { BentoGrid } from "../components/BentoGrid";
+import { GridBackground } from "../components/GridBackground";
+import {
+  CANVAS_BACKGROUND,
+  CELLS_PER_MAJOR,
+  MAJOR_COLS,
+  OVERSCROLL_MAJOR_ROWS,
+  SCREEN_PADDING,
+  SCROLL_EVENT_THROTTLE,
+  RULER_SIZE
+} from "../constants/grid";
+import { TopRuler } from "@/components/GridRulers";
 
-import { AnimatedIcon } from '@/components/animated-icon';
-import { HintRow } from '@/components/hint-row';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+export default function Index() {
+  const { width, height } = useWindowDimensions();
 
-function getDevMenuHint() {
-  if (Platform.OS === 'web') {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
-  }
-  if (Device.isDevice) {
-    return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
-    );
-  }
-  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
-  return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
+  // Floor majorSize so grid lines and cards never drift by 1px
+  const majorSize = Math.floor(
+    (width - SCREEN_PADDING * 2 - RULER_SIZE) / MAJOR_COLS
   );
-}
+  const gridWidth = majorSize * MAJOR_COLS;
+  const totalWidth = RULER_SIZE + gridWidth;
+  const horizontalMargin = (width - totalWidth) / 2;
+  const cellSize = majorSize / CELLS_PER_MAJOR;
+  const totalCols = MAJOR_COLS * CELLS_PER_MAJOR;
+  const backdropHeight = height + majorSize * OVERSCROLL_MAJOR_ROWS;
 
-export default function HomeScreen() {
+  const scrollY = useRef(new Animated.Value(0)).current;
+  const patternOffsetY = Animated.multiply(
+    Animated.modulo(scrollY, cellSize),
+    -1
+  );
+
+  const minMajorRows = Math.ceil(height / majorSize) + OVERSCROLL_MAJOR_ROWS;
+
   return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.heroSection}>
-          <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            Welcome to&nbsp;Expo
-          </ThemedText>
-        </ThemedView>
+    <SafeAreaView style={styles.safeArea}>
+      <TopRuler
+        totalCols={totalCols}
+        cellSize={cellSize}
+        horizontalMargin={horizontalMargin}
+      />
 
-        <ThemedText type="code" style={styles.code}>
-          get started
-        </ThemedText>
-
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
+      <View style={styles.container}>
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            styles.gridBackdrop,
+            {
+              top: SCREEN_PADDING - majorSize,
+              left: horizontalMargin + RULER_SIZE,
+              width: gridWidth,
+              height: backdropHeight,
+              transform: [{ translateY: patternOffsetY }],
+            },
+          ]}
+        >
+          <GridBackground
+            width={gridWidth}
+            height={backdropHeight}
+            tileSize={cellSize}
           />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
-          />
-        </ThemedView>
+        </Animated.View>
 
-        {Platform.OS === 'web' && <WebBadge />}
-      </SafeAreaView>
-    </ThemedView>
+        <Animated.ScrollView
+          contentContainerStyle={{
+            paddingVertical: SCREEN_PADDING,
+            paddingHorizontal: horizontalMargin,
+          }}
+          showsVerticalScrollIndicator={false}
+          scrollEventThrottle={SCROLL_EVENT_THROTTLE}
+          onScroll={Animated.event(
+            [{ nativeEvent: { contentOffset: { y: scrollY } } }],
+            { useNativeDriver: true }
+          )}
+        >
+          <BentoGrid
+            gridWidth={gridWidth}
+            cellSize={cellSize}
+            minMajorRows={minMajorRows}
+          />
+        </Animated.ScrollView>
+      </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: 'center',
-    flexDirection: 'row',
-  },
   safeArea: {
     flex: 1,
-    paddingHorizontal: Spacing.four,
-    alignItems: 'center',
-    gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
-    maxWidth: MaxContentWidth,
+    backgroundColor: CANVAS_BACKGROUND,
   },
-  heroSection: {
-    alignItems: 'center',
-    justifyContent: 'center',
+  container: {
     flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
+    overflow: "hidden",
   },
-  title: {
-    textAlign: 'center',
-  },
-  code: {
-    textTransform: 'uppercase',
-  },
-  stepContainer: {
-    gap: Spacing.three,
-    alignSelf: 'stretch',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.four,
-    borderRadius: Spacing.four,
+  gridBackdrop: {
+    position: "absolute",
   },
 });
