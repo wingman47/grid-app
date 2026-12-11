@@ -1,15 +1,12 @@
-import { Platform, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import {
+    CANVAS_BACKGROUND,
+    CELLS_PER_MAJOR,
+    MONO_FONT,
     RULER_BORDER_COLOR,
     RULER_SIZE,
     RULER_TEXT_COLOR,
 } from "../constants/grid";
-
-const MONO_FONT = Platform.select({
-    ios: "Menlo",
-    android: "monospace",
-    default: "monospace",
-});
 
 type TopRulerProps = {
     totalCols: number;
@@ -22,14 +19,32 @@ export function TopRuler({
     cellSize,
     horizontalMargin,
 }: TopRulerProps) {
-    return (
-        <View style={[styles.topRuler, { paddingHorizontal: horizontalMargin }]}>
-            {/* Blank corner intersection */}
-            <View style={styles.cornerCell} />
+    const majorCols = Math.floor(totalCols / CELLS_PER_MAJOR);
+    const majorSize = cellSize * CELLS_PER_MAJOR;
 
-            {Array.from({ length: totalCols }, (_, i) => (
-                <View key={i} style={[styles.topCell, { width: cellSize }]}>
-                    <Text style={styles.label}>{String.fromCharCode(65 + i)}</Text>
+    return (
+        <View
+            style={[
+                styles.topRuler,
+                {
+                    height: RULER_SIZE,
+                    paddingHorizontal: horizontalMargin,
+                },
+            ]}
+        >
+            {/* Top-left "+" corner */}
+            <View style={[styles.cornerCell, { width: RULER_SIZE, height: RULER_SIZE }]}>
+                <Text style={styles.rulerText}>+</Text>
+            </View>
+
+            {/* A, B, C, D, E labels */}
+            {Array.from({ length: majorCols }).map((_, i) => (
+                <View
+                    key={i}
+                    style={[styles.colCell, { width: majorSize, height: RULER_SIZE }]}
+                >
+                    <Text style={styles.rulerText}>{String.fromCharCode(65 + i)}</Text>
+                    <View style={styles.tick} />
                 </View>
             ))}
         </View>
@@ -54,16 +69,6 @@ export function LeftRuler({ totalRows, cellSize }: LeftRulerProps) {
 }
 
 const styles = StyleSheet.create({
-    topRuler: {
-        flexDirection: "row",
-        height: RULER_SIZE,
-        borderBottomWidth: StyleSheet.hairlineWidth,
-        borderBottomColor: RULER_BORDER_COLOR,
-    },
-    cornerCell: {
-        width: RULER_SIZE,
-        height: RULER_SIZE,
-    },
     topCell: {
         alignItems: "center",
         justifyContent: "center",
@@ -80,5 +85,38 @@ const styles = StyleSheet.create({
         fontSize: 9,
         color: RULER_TEXT_COLOR,
         fontVariant: ["tabular-nums"],
+    },
+    topRuler: {
+        flexDirection: "row",
+        alignItems: "center",
+        backgroundColor: CANVAS_BACKGROUND,
+        borderBottomWidth: StyleSheet.hairlineWidth,
+        borderBottomColor: "rgba(255,255,255,0.12)",
+        zIndex: 10,
+    },
+    cornerCell: {
+        alignItems: "center",
+        justifyContent: "center",
+        borderRightWidth: StyleSheet.hairlineWidth,
+        borderRightColor: "rgba(255,255,255,0.12)",
+    },
+    colCell: {
+        alignItems: "center",
+        justifyContent: "center",
+        position: "relative",
+    },
+    rulerText: {
+        fontFamily: MONO_FONT,
+        fontSize: 10,
+        color: "rgba(255, 255, 255, 0.55)",
+        includeFontPadding: false,
+    },
+    tick: {
+        position: "absolute",
+        right: 0,
+        bottom: 0,
+        width: StyleSheet.hairlineWidth,
+        height: 5,
+        backgroundColor: "rgba(255,255,255,0.22)",
     },
 });

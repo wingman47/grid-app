@@ -1,3 +1,25 @@
+import { Platform } from "react-native";
+
+export const MONO_FONT = Platform.select({
+  ios: "Menlo",
+  android: "monospace",
+  default: "monospace",
+});
+
+export type GhostStyle = "brackets" | "dashed";
+
+export const ACCENT_PRESETS = {
+  signalGreen: "#00FF66",
+  cadBlue: "#0D99FF",
+  amber: "#FF9F0A",
+  chalk: "#E5E5EA",
+} as const;
+
+export type GridAppearance = {
+  accentColor: string;
+  ghostStyle: GhostStyle;
+};
+
 /** Number of major grid blocks across the horizontal axis. */
 export const MAJOR_COLS = 5;
 
@@ -22,6 +44,8 @@ export const CANVAS_BACKGROUND = "#161616";
 /** SVG <Pattern> ID used to tile the grid backdrop. */
 export const GRID_PATTERN_ID = "grid-pattern";
 
+export const GRID_COLS = 10;
+
 /** Fallback tile size (px) for GridBackground when no tileSize prop is passed. */
 export const DEFAULT_GRID_TILE_SIZE = 12;
 
@@ -32,7 +56,7 @@ export const DEFAULT_GRID_LINE_COLOR = "rgba(255, 255, 255, 0.25)";
 export const CARD_INSET = 4;
 
 /** Corner radius (px) applied to each Bento card surface. */
-export const CARD_RADIUS = 24;
+export const CARD_RADIUS = 8;
 
 /** Accent color for the active card selection border, corner handles, and size badge. */
 export const SELECTION_COLOR = "#0D99FF";
@@ -74,11 +98,14 @@ export type Vibe = keyof typeof VIBES;
 
 export type Widget = {
   id: string;
+  indexTag: string;      // e.g. "01"
   col: number;
   row: number;
   colSpan: number;
   rowSpan: number;
-  vibe: Vibe;
+  vibe: keyof typeof VIBES;
   label: string;
-  value: string;
+  value: string;         // e.g. "6,421"
+  unit?: string;         // e.g. "KG", "ML", "MS"
+  statusColor?: string;  // e.g. "#FF9F0A" for HRV dot
 };
